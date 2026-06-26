@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cart</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo" id="store-name">Shop</a>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">Products</a>
+      </nav>
+      <div class="header-actions">
+        <a href="cart.html" class="cart-btn active" aria-label="Cart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          <span class="cart-count" id="cart-count" hidden>0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:2rem; padding-bottom:4rem;">
+
+    <h1 class="page-title">Your cart</h1>
+
+    <!-- Empty cart -->
+    <div id="cart-empty" class="empty-state" hidden>
+      <p>Your cart is empty.</p>
+      <a href="index.html" class="btn btn-primary" style="margin-top:1rem;">Continue shopping</a>
+    </div>
+
+    <!-- Cart content -->
+    <div id="cart-content" class="cart-layout" hidden>
+
+      <!-- Items list -->
+      <div class="cart-items" id="cart-items"></div>
+
+      <!-- Summary -->
+      <aside class="cart-summary">
+        <h2 class="cart-summary-title">Order summary</h2>
+
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span id="summary-subtotal">R 0.00</span>
+        </div>
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span id="summary-shipping">Calculated at checkout</span>
+        </div>
+        <div class="summary-row" id="summary-tax-row">
+          <span>Tax (15%)</span>
+          <span id="summary-tax">R 0.00</span>
+        </div>
+
+        <!-- Discount code -->
+        <div class="discount-row">
+          <input
+            type="text"
+            id="discount-input"
+            class="discount-input"
+            placeholder="Discount code"
+            aria-label="Discount code"
+          />
+          <button class="btn btn-outline" id="apply-discount">Apply</button>
+        </div>
+        <div id="discount-message" class="discount-message" hidden></div>
+
+        <div class="summary-divider"></div>
+        <div class="summary-row summary-total">
+          <span>Total</span>
+          <span id="summary-total">R 0.00</span>
+        </div>
+
+        <button class="btn btn-primary btn-checkout" id="checkout-btn">
+          Proceed to checkout
+        </button>
+        <p class="checkout-note">Secure payment via Stripe</p>
+
+        <!-- Guest fields shown when not logged in -->
+        <div id="guest-fields" hidden style="margin-top:1rem; display:flex; flex-direction:column; gap:0.5rem;">
+          <input type="text"  id="guest-name"  class="form-input" placeholder="Your name"  />
+          <input type="email" id="guest-email" class="form-input" placeholder="Email for receipt" />
+        </div>
+      </aside>
+
+    </div>
+
+  </main>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module">
+    import { checkout, settings } from '../js/api.js';
+    import { cart, authState, bus } from '../js/store.js';
+
+    let storeSettings = {};
+    let appliedDiscount = null;
+
+    async function init() {
+      try {
+        storeSettings = await settings.get();
+      } catch { /* use defaults */ }
+
+      render();
+      bus.on('cart:updated', render);
+
+      document.getElementById('apply-discount').addEventListener('click', applyDiscount);
+      document.getElementById('checkout-btn').addEventListener('click', startCheckout);
+    }
+
+    function render() {
+      const items   = cart.items();
+      const isEmpty = items.length === 0;
+
+      document.getElementById('cart-empty').hidden   = !isEmpty;
+      document.getElementById('cart-content').hidden =  isEmpty;
+
+      if (isEmpty) return;
+
+      updateCartCount();
+      renderItems(items);
+      renderSummary(items);
+
+      // Show guest fields if not logged in
+      document.getElementById('guest-fields').hidden = authState.isLoggedIn();
+    }
+
+    function renderItems(items) {
+      document.getElementById('cart-items').innerHTML = items.map(item => `
+        <div class="cart-item" data-id="${item.id}">
+          <a href="product.html?slug=${item.slug}">
+            <img
+              src="${item.image_url || 'assets/images/placeholder.png'}"
+              alt="${item.name}"
+              class="cart-item-img"
+            />
+          </a>
+          <div class="cart-item-info">
+            <a href="product.html?slug=${item.slug}" class="cart-item-name">${item.name}</a>
+            <span class="cart-item-price">${formatPrice(item.price)}</span>
+          </div>
+          <div class="cart-item-qty">
+            <button class="qty-btn qty-minus" data-id="${item.id}" aria-label="Decrease">−</button>
+            <span class="qty-display">${item.quantity}</span>
+            <button class="qty-btn qty-plus" data-id="${item.id}" data-max="${item.stock}" aria-label="Increase">+</button>
+          </div>
+          <span class="cart-item-total">${formatPrice(item.price * item.quantity)}</span>
+          <button class="cart-item-remove" data-id="${item.id}" aria-label="Remove ${item.name}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+
+      // Qty handlers
+      document.querySelectorAll('.qty-minus').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = items.find(i => i.id === Number(btn.dataset.id));
+          cart.updateQuantity(item.id, item.quantity - 1);
+        });
+      });
+      document.querySelectorAll('.qty-plus').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = items.find(i => i.id === Number(btn.dataset.id));
+          cart.updateQuantity(item.id, item.quantity + 1);
+        });
+      });
+      document.querySelectorAll('.cart-item-remove').forEach(btn => {
+        btn.addEventListener('click', () => cart.remove(Number(btn.dataset.id)));
+      });
+    }
+
+    function renderSummary(items) {
+      const subtotal     = cart.total();
+      const taxRate      = Number(storeSettings.tax_rate || 15) / 100;
+      const freeShipAt   = Number(storeSettings.free_shipping_threshold || 50000);
+      const shipCost     = subtotal >= freeShipAt ? 0 : Number(storeSettings.shipping_cost || 8000);
+      const taxAmount    = Math.round(subtotal * taxRate);
+      let   discountAmt  = 0;
+
+      if (appliedDiscount) {
+        discountAmt = appliedDiscount.type === 'percent'
+          ? Math.round(subtotal * appliedDiscount.value / 100)
+          : appliedDiscount.value;
+      }
+
+      const total = subtotal + shipCost + taxAmount - discountAmt;
+
+      document.getElementById('summary-subtotal').textContent  = formatPrice(subtotal);
+      document.getElementById('summary-shipping').textContent  =
+        shipCost === 0 ? 'Free' : formatPrice(shipCost);
+      document.getElementById('summary-tax').textContent = formatPrice(taxAmount);
+      document.getElementById('summary-total').textContent = formatPrice(Math.max(0, total));
+    }
+
+    async function applyDiscount() {
+      const code = document.getElementById('discount-input').value.trim().toUpperCase();
+      const msgEl = document.getElementById('discount-message');
+      if (!code) return;
+
+      // Discount validation is done server-side at checkout.
+      // Here we just give feedback — the server enforces it.
+      msgEl.textContent = `Code "${code}" will be applied at checkout.`;
+      msgEl.className   = 'discount-message discount-ok';
+      msgEl.hidden      = false;
+      // In step 6 we will validate the code via API before session creation
+      appliedDiscount = null; // placeholder until API validation added
+    }
+
+    async function startCheckout() {
+      const items = cart.items();
+      if (!items.length) return;
+
+      // Double-submit guard
+      const btn = document.getElementById('checkout-btn');
+      if (btn.disabled) return;
+      btn.disabled    = true;
+      btn.textContent = 'Redirecting…';
+
+      try {
+        const payload = {
+          items: items.map(i => ({ product_id: i.id, quantity: i.quantity })),
+        };
+
+        if (!authState.isLoggedIn()) {
+          const guestName  = document.getElementById('guest-name').value.trim();
+          const guestEmail = document.getElementById('guest-email').value.trim();
+          if (!guestEmail) {
+            showToast('Please enter your email for the receipt.', 'error');
+            btn.disabled    = false;
+            btn.textContent = 'Proceed to checkout';
+            return;
+          }
+          payload.guest_name  = guestName;
+          payload.guest_email = guestEmail;
+        }
+
+        const { url } = await checkout.createSession(payload);
+        cart.clear();           // clear before redirect — Stripe success confirms the order
+        window.location.href = url;
+
+      } catch (err) {
+        showToast(err.message || 'Checkout failed. Please try again.', 'error');
+        btn.disabled    = false;
+        btn.textContent = 'Proceed to checkout';
+      }
+    }
+
+    function updateCartCount() {
+      const count = cart.count();
+      const el    = document.getElementById('cart-count');
+      el.textContent = count;
+      el.hidden = count === 0;
+    }
+
+    function formatPrice(cents) {
+      return 'R ' + (cents / 100).toFixed(2);
+    }
+
+    function showToast(message, type = 'success') {
+      const stack = document.getElementById('toast-stack');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      stack.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('toast-show'));
+      setTimeout(() => {
+        toast.classList.remove('toast-show');
+        toast.addEventListener('transitionend', () => toast.remove());
+      }, 3500);
+    }
+
+    init();
+  </script>
+
+</body>
+</html>

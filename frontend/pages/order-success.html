@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order confirmed</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo" id="store-name">Shop</a>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:4rem; padding-bottom:4rem; max-width:600px;">
+
+    <div class="success-icon" aria-hidden="true">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="8 12 11 15 16 9"/>
+      </svg>
+    </div>
+
+    <h1 class="page-title" style="text-align:center;">Order confirmed!</h1>
+    <p style="text-align:center; color: var(--text-muted); margin-bottom:2rem;">
+      Thank you for your purchase. You will receive a confirmation email shortly.
+    </p>
+
+    <div class="order-summary-card" id="order-card" hidden>
+      <div class="order-meta">
+        <div>
+          <span class="order-label">Order ID</span>
+          <span class="order-value" id="order-id"></span>
+        </div>
+        <div>
+          <span class="order-label">Status</span>
+          <span class="badge badge-paid" id="order-status"></span>
+        </div>
+      </div>
+      <div class="order-items-list" id="order-items"></div>
+      <div class="order-total-row">
+        <span>Total paid</span>
+        <strong id="order-total"></strong>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:2rem;">
+      <a href="index.html" class="btn btn-primary">Continue shopping</a>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { orders } from '../js/api.js';
+    import { authState } from '../js/store.js';
+
+    async function init() {
+      const orderId = new URLSearchParams(location.search).get('order');
+      if (!orderId) return;
+
+      try {
+        const order = await orders.get(orderId);
+        renderOrder(order);
+      } catch {
+        // Non-critical — summary display is a nice-to-have
+      }
+    }
+
+    function renderOrder(order) {
+      document.getElementById('order-id').textContent = order.id.slice(0, 12).toUpperCase();
+      document.getElementById('order-status').textContent = order.status;
+      document.getElementById('order-total').textContent = formatPrice(order.total);
+
+      document.getElementById('order-items').innerHTML = (order.items || []).map(item => `
+        <div class="order-item-row">
+          <span>${item.product_name} × ${item.quantity}</span>
+          <span>${formatPrice(item.total_price)}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('order-card').hidden = false;
+    }
+
+    function formatPrice(cents) {
+      return 'R ' + (cents / 100).toFixed(2);
+    }
+
+    init();
+  </script>
+</body>
+</html>

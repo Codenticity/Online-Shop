@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body class="admin-body">
+
+  <!-- Login screen (shown when not authenticated) -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <h1 class="login-title">Admin login</h1>
+      <div id="login-form" novalidate>
+        <div class="form-group">
+          <label for="login-email" class="form-label">Email</label>
+          <input type="email" id="login-email" class="form-input" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="login-password" class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-input" required autocomplete="current-password" />
+        </div>
+        <p class="form-error" id="login-error" hidden></p>
+        <button type="button" class="btn btn-primary" id="login-submit-btn" style="width:100%">Log in</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin shell (shown when authenticated) -->
+  <div id="admin-shell" class="admin-shell" hidden>
+
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-logo" id="sidebar-store-name">Admin</div>
+      <nav class="sidebar-nav">
+        <button class="sidebar-btn active" data-panel="products">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Products
+        </button>
+        <button class="sidebar-btn" data-panel="inventory">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Inventory
+        </button>
+        <button class="sidebar-btn" data-panel="orders">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          Orders
+        </button>
+        <button class="sidebar-btn" data-panel="settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+      </nav>
+      <button class="sidebar-logout" id="logout-btn">Log out</button>
+    </aside>
+
+    <!-- Main content -->
+    <div class="admin-main">
+
+      <!-- ── Products panel ─────────────────────────────────────────── -->
+      <section id="panel-products" class="admin-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Products</h2>
+          <button class="btn btn-primary" id="new-product-btn">+ New product</button>
+        </div>
+
+        <!-- Product form (hidden until add/edit) -->
+        <div class="product-form-wrap" id="product-form-wrap" hidden>
+          <h3 class="form-section-title" id="product-form-title">New product</h3>
+          <form id="product-form" class="product-form" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Name *</label>
+                <input type="text" class="form-input" name="name" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Price (cents) * <small>e.g. 29900 = R299</small></label>
+                <input type="number" class="form-input" name="price" required min="0" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Compare price (cents)</label>
+                <input type="number" class="form-input" name="compare_price" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Stock *</label>
+                <input type="number" class="form-input" name="stock" required min="0" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea class="form-input form-textarea" name="description" rows="3"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Image</label>
+                <input type="file" class="form-input" id="image-upload" accept="image/*" />
+                <img id="image-preview" src="" alt="" class="image-preview" hidden />
+                <input type="hidden" name="image_url" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Featured</label>
+                <label class="toggle-label">
+                  <input type="checkbox" name="featured" class="toggle-input" />
+                  <span class="toggle-track"></span>
+                  Show on homepage
+                </label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="save-product-btn">Save product</button>
+              <button type="button" class="btn btn-outline" id="cancel-product-btn">Cancel</button>
+            </div>
+            <p class="form-error" id="product-error" hidden></p>
+          </form>
+        </div>
+
+        <!-- Products table -->
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="products-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── Inventory panel ────────────────────────────────────────── -->
+      <section id="panel-inventory" class="admin-panel" hidden>
+        <div class="panel-header">
+          <h2 class="panel-title">Inventory</h2>
+          <p class="panel-subtitle">Update stock counts directly. Changes go live instantly.</p>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Product</th><th>Current stock</th><th>New stock</th><th></th></tr>
+            </thead>
+            <tbody id="inventory-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── Orders panel ───────────────────────────────────────────── -->
+      <section id="panel-orders" class="admin-panel" hidden>
+        <div class="panel-header">
+          <h2 class="panel-title">Orders</h2>
+          <div class="order-filters">
+            <button class="filter-btn active" data-status="">All</button>
+            <button class="filter-btn" data-status="pending">Pending</button>
+            <button class="filter-btn" data-status="paid">Paid</button>
+            <button class="filter-btn" data-status="fulfilled">Fulfilled</button>
+            <button class="filter-btn" data-status="refunded">Refunded</button>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── Settings panel ─────────────────────────────────────────── -->
+      <section id="panel-settings" class="admin-panel" hidden>
+        <div class="panel-header">
+          <h2 class="panel-title">Store settings</h2>
+        </div>
+        <form id="settings-form" class="settings-form" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Store name</label>
+              <input type="text" class="form-input" name="store_name" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Currency</label>
+              <input type="text" class="form-input" name="store_currency" placeholder="ZAR" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tax rate (%)</label>
+              <input type="number" class="form-input" name="tax_rate" min="0" max="100" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Shipping cost (cents)</label>
+              <input type="number" class="form-input" name="shipping_cost" min="0" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Free shipping threshold (cents)</label>
+            <input type="number" class="form-input" name="free_shipping_threshold" min="0" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save settings</button>
+          </div>
+          <p class="form-success" id="settings-success" hidden>Settings saved.</p>
+        </form>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module">
+    import { auth, products, orders, settings, uploadImage } from '../js/api.js';
+    import { authState } from '../js/store.js';
+
+    // ── Auth gate ──────────────────────────────────────────────────────────
+    function checkAuth() {
+      console.log('checkAuth, isAdmin:', authState.isAdmin());
+      if (authState.isAdmin()) {
+        showShell();
+      } else {
+        document.getElementById('login-screen').hidden = false;
+        document.getElementById('admin-shell').hidden  = true;
+      }
+    }
+
+        document.getElementById('login-submit-btn').addEventListener('click', async () => {
+         console.log('clicked');
+        const loginEmail   = document.getElementById('login-email').value.trim();
+        const loginPassword = document.getElementById('login-password').value;
+        console.log('email:', loginEmail, 'password:', loginPassword);
+        const errEl    = document.getElementById('login-error');
+        const btn      = document.getElementById('login-submit-btn');
+
+        btn.disabled = true;
+        errEl.hidden = true;
+
+      try {
+        const { token, user } = await auth.login(loginEmail, loginPassword);
+        console.log('token:', token, 'user:', user);
+        if (user.role !== 'admin') throw new Error('Not an admin account.');
+        authState.set(token, user);
+        console.log('calling showShell');
+        showShell();
+      } catch (err) {
+        console.log('error:', err);
+        errEl.textContent = err.message;
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      authState.clear();
+      location.reload();
+    });
+
+    function showShell() {
+      console.log('showShell running');
+      document.getElementById('login-screen').hidden = true;
+      document.getElementById('admin-shell').hidden  = false;
+      console.log('shell visible');
+      document.getElementById('sidebar-store-name').textContent =
+        authState.user()?.email || 'Admin';
+      loadPanel('products');
+    }
+
+    // ── Panel navigation ───────────────────────────────────────────────────
+    document.querySelectorAll('.sidebar-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadPanel(btn.dataset.panel);
+      });
+    });
+
+    function loadPanel(name) {
+      document.querySelectorAll('.admin-panel').forEach(p => p.hidden = true);
+      document.getElementById(`panel-${name}`).hidden = false;
+      if (name === 'products')  loadProducts();
+      if (name === 'inventory') loadInventory();
+      if (name === 'orders')    loadOrders();
+      if (name === 'settings')  loadSettings();
+    }
+
+    // ── Products ───────────────────────────────────────────────────────────
+    let editingProductId = null;
+
+    document.getElementById('new-product-btn').addEventListener('click', () => {
+      editingProductId = null;
+      document.getElementById('product-form-title').textContent = 'New product';
+      document.getElementById('product-form').reset();
+      document.getElementById('image-preview').hidden = true;
+      document.getElementById('product-form-wrap').hidden = false;
+    });
+
+    document.getElementById('cancel-product-btn').addEventListener('click', () => {
+      document.getElementById('product-form-wrap').hidden = true;
+    });
+
+    // Image upload preview + upload to Cloudinary
+    document.getElementById('image-upload').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const preview = document.getElementById('image-preview');
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+
+      try {
+        const { url } = await uploadImage(file);
+        document.querySelector('[name=image_url]').value = url;
+        showToast('Image uploaded ✓');
+      } catch (err) {
+        showToast('Image upload failed.', 'error');
+      }
+    });
+
+    document.getElementById('product-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn  = document.getElementById('save-product-btn');
+      const errEl = document.getElementById('product-error');
+      btn.disabled = true;
+      errEl.hidden = true;
+
+      const fd = new FormData(e.target);
+      const data = {
+        name:          fd.get('name'),
+        price:         Number(fd.get('price')),
+        compare_price: fd.get('compare_price') ? Number(fd.get('compare_price')) : null,
+        stock:         Number(fd.get('stock')),
+        description:   fd.get('description'),
+        image_url:     fd.get('image_url'),
+        featured:      fd.get('featured') ? 1 : 0,
+      };
+
+      try {
+        if (editingProductId) {
+          await products.update(editingProductId, data);
+          showToast('Product updated ✓');
+        } else {
+          await products.create(data);
+          showToast('Product created ✓');
+        }
+        document.getElementById('product-form-wrap').hidden = true;
+        loadProducts();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function loadProducts() {
+      try {
+        const { products: list } = await products.list({ limit: 100 });
+        document.getElementById('products-tbody').innerHTML = list.map(p => `
+          <tr>
+            <td>
+              <div class="product-cell">
+                <img src="${p.image_url || ''}" alt="" class="table-thumb" />
+                <span>${p.name}</span>
+              </div>
+            </td>
+            <td>${formatPrice(p.price)}</td>
+            <td>${p.stock}</td>
+            <td><span class="badge ${p.in_stock ? 'badge-in-stock' : 'badge-oos'}">${p.in_stock ? 'In stock' : 'Out of stock'}</span></td>
+            <td>
+              <button class="btn-link" data-edit="${p.id}">Edit</button>
+              <button class="btn-link btn-link-danger" data-archive="${p.id}">Archive</button>
+            </td>
+          </tr>
+        `).join('');
+
+        document.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => editProduct(Number(btn.dataset.edit), list));
+        });
+        document.querySelectorAll('[data-archive]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Archive this product? It will be hidden from the store.')) return;
+            await products.archive(btn.dataset.archive);
+            showToast('Product archived.');
+            loadProducts();
+          });
+        });
+      } catch (err) { showToast('Failed to load products.', 'error'); }
+    }
+
+    function editProduct(id, list) {
+      const p = list.find(x => x.id === id);
+      if (!p) return;
+      editingProductId = id;
+      document.getElementById('product-form-title').textContent = 'Edit product';
+      const form = document.getElementById('product-form');
+      form.elements.name.value          = p.name;
+      form.elements.price.value         = p.price;
+      form.elements.compare_price.value = p.compare_price || '';
+      form.elements.stock.value         = p.stock;
+      form.elements.description.value   = p.description;
+      form.elements.image_url.value     = p.image_url;
+      form.elements.featured.checked    = !!p.featured;
+      if (p.image_url) {
+        const prev = document.getElementById('image-preview');
+        prev.src = p.image_url;
+        prev.hidden = false;
+      }
+      document.getElementById('product-form-wrap').hidden = false;
+      document.getElementById('product-form-wrap').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ── Inventory ──────────────────────────────────────────────────────────
+    async function loadInventory() {
+      try {
+        const { products: list } = await products.list({ limit: 100 });
+        document.getElementById('inventory-tbody').innerHTML = list.map(p => `
+          <tr>
+            <td>${p.name}</td>
+            <td>
+              <span class="${p.stock === 0 ? 'stock-zero' : p.stock <= 5 ? 'stock-low' : ''}">${p.stock}</span>
+            </td>
+            <td>
+              <input type="number" class="stock-input" data-id="${p.id}" value="${p.stock}" min="0" style="width:80px;" />
+            </td>
+            <td>
+              <button class="btn btn-outline btn-sm" data-save-stock="${p.id}">Update</button>
+            </td>
+          </tr>
+        `).join('');
+
+        document.querySelectorAll('[data-save-stock]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id    = btn.dataset.saveStock;
+            const input = document.querySelector(`input[data-id="${id}"]`);
+            const stock = Number(input.value);
+            btn.disabled = true;
+            try {
+              await products.updateStock(id, stock);
+              showToast('Stock updated ✓');
+              loadInventory();
+            } catch (err) {
+              showToast(err.message, 'error');
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+      } catch { showToast('Failed to load inventory.', 'error'); }
+    }
+
+    // ── Orders ─────────────────────────────────────────────────────────────
+    let ordersFilter = '';
+
+    document.querySelectorAll('.order-filters .filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.order-filters .filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ordersFilter = btn.dataset.status;
+        loadOrders();
+      });
+    });
+
+    async function loadOrders() {
+      try {
+        const params = ordersFilter ? { status: ordersFilter } : {};
+        const { orders: list } = await orders.list(params);
+        document.getElementById('orders-tbody').innerHTML = list.map(o => `
+          <tr>
+            <td><code>${o.id.slice(0,10).toUpperCase()}</code></td>
+            <td>${o.guest_email || o.user_id || '—'}</td>
+            <td>${formatPrice(o.total)}</td>
+            <td><span class="badge badge-status-${o.status}">${o.status}</span></td>
+            <td>${new Date(o.created_at * 1000).toLocaleDateString()}</td>
+            <td>
+              ${o.status === 'paid' ? `<button class="btn-link" data-fulfil="${o.id}">Mark fulfilled</button>` : ''}
+              ${o.status === 'paid' ? `<button class="btn-link btn-link-danger" data-refund="${o.id}">Refund</button>` : ''}
+            </td>
+          </tr>
+        `).join('');
+
+        document.querySelectorAll('[data-fulfil]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await orders.updateStatus(btn.dataset.fulfil, 'fulfilled');
+            showToast('Order marked as fulfilled.');
+            loadOrders();
+          });
+        });
+        document.querySelectorAll('[data-refund]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Mark as refunded? This will restore stock.')) return;
+            await orders.updateStatus(btn.dataset.refund, 'refunded');
+            showToast('Order refunded and stock restored.');
+            loadOrders();
+          });
+        });
+      } catch { showToast('Failed to load orders.', 'error'); }
+    }
+
+    // ── Settings ───────────────────────────────────────────────────────────
+    async function loadSettings() {
+     try {
+        const res  = await settings.get();
+        const s    = res.settings ?? res;
+        const form = document.getElementById('settings-form');
+        for (const [key, val] of Object.entries(s)) {
+         if (form.elements[key]) form.elements[key].value = val;
+    }
+  }   catch { /* non-critical */ }
+}
+
+    document.getElementById('settings-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd   = new FormData(e.target);
+      const data = Object.fromEntries(fd.entries());
+      try {
+        await settings.update(data);
+        document.getElementById('settings-success').hidden = false;
+        setTimeout(() => { document.getElementById('settings-success').hidden = true; }, 3000);
+      } catch (err) { showToast(err.message, 'error'); }
+    });
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+    function formatPrice(cents) {
+      return 'R ' + (cents / 100).toFixed(2);
+    }
+
+    function showToast(message, type = 'success') {
+      const stack = document.getElementById('toast-stack');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      stack.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('toast-show'));
+      setTimeout(() => {
+        toast.classList.remove('toast-show');
+        toast.addEventListener('transitionend', () => toast.remove());
+      }, 3000);
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>

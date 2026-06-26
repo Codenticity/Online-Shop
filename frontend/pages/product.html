@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo" id="store-name">Shop</a>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">Products</a>
+      </nav>
+      <div class="header-actions">
+        <a href="cart.html" class="cart-btn" aria-label="Cart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          <span class="cart-count" id="cart-count" hidden>0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:2rem; padding-bottom:4rem;">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="index.html">Products</a>
+      <span aria-hidden="true">›</span>
+      <span id="breadcrumb-name">Loading…</span>
+    </nav>
+
+    <!-- Loading state -->
+    <div id="product-loading" class="skeleton-product"></div>
+
+    <!-- Product layout -->
+    <div class="product-detail" id="product-detail" hidden>
+
+      <!-- Images -->
+      <div class="product-images">
+        <div class="product-img-main-wrap">
+          <img id="main-image" src="" alt="" class="product-img-main" />
+          <span class="badge badge-oos" id="oos-badge" hidden>Out of stock</span>
+        </div>
+        <div class="product-img-thumbs" id="img-thumbs"></div>
+      </div>
+
+      <!-- Info -->
+      <div class="product-info">
+        <p class="product-category" id="product-category"></p>
+        <h1 class="product-title" id="product-title"></h1>
+
+        <div class="product-pricing">
+          <span class="price-current" id="product-price"></span>
+          <span class="price-compare" id="product-compare" hidden></span>
+        </div>
+
+        <p class="product-description" id="product-description"></p>
+
+        <div class="product-stock-info" id="stock-info"></div>
+
+        <!-- Quantity + add to cart -->
+        <div class="product-actions" id="product-actions">
+          <div class="qty-control">
+            <button class="qty-btn" id="qty-minus" aria-label="Decrease quantity">−</button>
+            <input
+              type="number"
+              id="qty-input"
+              class="qty-input"
+              value="1"
+              min="1"
+              aria-label="Quantity"
+            />
+            <button class="qty-btn" id="qty-plus" aria-label="Increase quantity">+</button>
+          </div>
+          <button class="btn btn-primary btn-add-cart-large" id="add-to-cart">
+            Add to cart
+          </button>
+        </div>
+
+        <div id="oos-message" hidden class="oos-message">
+          This product is currently out of stock.
+        </div>
+      </div>
+    </div>
+
+    <!-- 404 state -->
+    <div id="product-not-found" hidden class="empty-state">
+      <p>Product not found. <a href="index.html">Back to shop</a></p>
+    </div>
+
+  </main>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module">
+    import { products } from '../js/api.js';
+    import { cart, bus } from '../js/store.js';
+
+    const slug = new URLSearchParams(location.search).get('slug');
+    let product;
+
+    async function init() {
+      updateCartCount();
+      bus.on('cart:updated', updateCartCount);
+
+      if (!slug) { show404(); return; }
+
+      try {
+        product = await products.get(slug);
+        renderProduct(product);
+      } catch (err) {
+        if (err.status === 404) show404();
+        else showToast('Could not load product.', 'error');
+      } finally {
+        document.getElementById('product-loading').hidden = true;
+      }
+    }
+
+    function renderProduct(p) {
+      document.title = p.name;
+      document.getElementById('breadcrumb-name').textContent = p.name;
+      document.getElementById('product-title').textContent = p.name;
+      document.getElementById('product-price').textContent = formatPrice(p.price);
+      document.getElementById('product-description').textContent = p.description;
+      document.getElementById('product-category').textContent = p.category_name || '';
+
+      const compareEl = document.getElementById('product-compare');
+      if (p.compare_price) {
+        compareEl.textContent = formatPrice(p.compare_price);
+        compareEl.hidden = false;
+      }
+
+      // Main image
+      const mainImg = document.getElementById('main-image');
+      mainImg.src = p.image_url || 'assets/images/placeholder.png';
+      mainImg.alt = p.name;
+
+      // Thumbnail strip (main + extra images)
+      const allImages = [p.image_url, ...(p.images || [])].filter(Boolean);
+      const thumbsEl  = document.getElementById('img-thumbs');
+      if (allImages.length > 1) {
+        thumbsEl.innerHTML = allImages.map((url, i) => `
+          <button class="thumb-btn ${i === 0 ? 'active' : ''}" data-src="${url}" aria-label="View image ${i+1}">
+            <img src="${url}" alt="${p.name} image ${i+1}" loading="lazy" />
+          </button>
+        `).join('');
+        thumbsEl.querySelectorAll('.thumb-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            mainImg.src = btn.dataset.src;
+            thumbsEl.querySelectorAll('.thumb-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+          });
+        });
+      }
+
+      // Stock state
+      const stockInfo    = document.getElementById('stock-info');
+      const actionsEl    = document.getElementById('product-actions');
+      const oosMsg       = document.getElementById('oos-message');
+      const oosBadge     = document.getElementById('oos-badge');
+      const qtyInput     = document.getElementById('qty-input');
+
+      if (p.in_stock) {
+        qtyInput.max  = p.stock;
+        if (p.stock <= 5) {
+          stockInfo.innerHTML = `<span class="low-stock">Only ${p.stock} left in stock</span>`;
+        }
+        actionsEl.hidden = false;
+        oosMsg.hidden    = true;
+        oosBadge.hidden  = true;
+      } else {
+        actionsEl.hidden = true;
+        oosMsg.hidden    = false;
+        oosBadge.hidden  = false;
+      }
+
+      document.getElementById('product-detail').hidden = false;
+
+      // Qty controls
+      document.getElementById('qty-minus').addEventListener('click', () => {
+        qtyInput.value = Math.max(1, Number(qtyInput.value) - 1);
+      });
+      document.getElementById('qty-plus').addEventListener('click', () => {
+        qtyInput.value = Math.min(p.stock, Number(qtyInput.value) + 1);
+      });
+
+      // Add to cart
+      const addBtn = document.getElementById('add-to-cart');
+      addBtn.addEventListener('click', () => {
+        const qty = Number(qtyInput.value) || 1;
+        cart.add(p, qty);
+        showToast(`${p.name} added to cart ✓`);
+        addBtn.textContent = 'Added ✓';
+        addBtn.disabled = true;
+        setTimeout(() => {
+          addBtn.textContent = 'Add to cart';
+          addBtn.disabled = false;
+        }, 1500);
+      });
+    }
+
+    function show404() {
+      document.getElementById('product-loading').hidden = true;
+      document.getElementById('product-not-found').hidden = false;
+    }
+
+    function updateCartCount() {
+      const count = cart.count();
+      const el    = document.getElementById('cart-count');
+      el.textContent = count;
+      el.hidden = count === 0;
+    }
+
+    function formatPrice(cents) {
+      return 'R ' + (cents / 100).toFixed(2);
+    }
+
+    function showToast(message, type = 'success') {
+      const stack = document.getElementById('toast-stack');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      stack.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('toast-show'));
+      setTimeout(() => {
+        toast.classList.remove('toast-show');
+        toast.addEventListener('transitionend', () => toast.remove());
+      }, 3000);
+    }
+
+    init();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop</title>
+  <meta name="description" content="Browse our collection" />
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo" id="store-logo-link">
+        <span id="store-name">Shop</span>
+      </a>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link active">Products</a>
+        <a href="about.html" class="nav-link">About</a>
+      </nav>
+      <div class="header-actions">
+        <a href="cart.html" class="cart-btn" aria-label="Cart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          <span class="cart-count" id="cart-count" hidden>0</span>
+        </a>
+        <a href="account.html" class="nav-link" id="account-link">Account</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ───────────────────────────────────────────────────────────── -->
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <div class="filter-categories" id="filter-categories">
+        <button class="filter-btn active" data-category="">All</button>
+        <!-- Categories injected by JS -->
+      </div>
+      <input
+        type="search"
+        class="search-input"
+        id="search-input"
+        placeholder="Search products…"
+        aria-label="Search products"
+      />
+    </div>
+
+    <!-- Product grid -->
+    <div class="product-grid" id="product-grid" aria-live="polite">
+      <!-- Product cards injected by JS -->
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="empty-state" hidden>
+      <p>No products found.</p>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div class="product-grid" id="skeleton-grid">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" id="pagination" hidden>
+      <button class="btn btn-outline" id="prev-page" disabled>← Previous</button>
+      <span id="page-info"></span>
+      <button class="btn btn-outline" id="next-page">Next →</button>
+    </div>
+
+  </main>
+
+  <!-- ── Toast ──────────────────────────────────────────────────────────── -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module">
+    import { products, settings } from '../js/api.js';
+    import { cart, bus }          from '../js/store.js';
+
+    // ── State ──────────────────────────────────────────────────────────────
+    let currentPage     = 1;
+    let currentCategory = '';
+    let currentSearch   = '';
+    let searchTimeout;
+
+    // ── Init ───────────────────────────────────────────────────────────────
+    async function init() {
+      await loadSettings();
+      await Promise.all([loadCategories(), loadProducts()]);
+      updateCartCount();
+      bus.on('cart:updated', updateCartCount);
+    }
+
+    async function loadSettings() {
+      try {
+        const s = await settings.get();
+        document.title = s.store_name || 'Shop';
+        document.getElementById('store-name').textContent = s.store_name || 'Shop';
+      } catch { /* non-critical */ }
+    }
+
+    async function loadCategories() {
+      try {
+        const cats = await products.categories();
+        const bar  = document.getElementById('filter-categories');
+        cats.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.className   = 'filter-btn';
+          btn.dataset.category = cat.slug;
+          btn.textContent = cat.name;
+          btn.addEventListener('click', () => filterByCategory(cat.slug));
+          bar.appendChild(btn);
+        });
+        bar.querySelectorAll('.filter-btn').forEach(btn => {
+          if (!btn.dataset.category) {
+            btn.addEventListener('click', () => filterByCategory(''));
+          }
+        });
+      } catch { /* non-critical */ }
+    }
+
+    async function loadProducts() {
+      showSkeleton(true);
+      try {
+        const params = { page: currentPage, limit: 12 };
+        if (currentCategory) params.category = currentCategory;
+        if (currentSearch)   params.search   = currentSearch;
+
+        const data = await products.list(params);
+        renderProducts(data.products);
+        renderPagination(data.page, data.pages);
+      } catch (err) {
+        showToast('Could not load products. Please refresh.', 'error');
+      } finally {
+        showSkeleton(false);
+      }
+    }
+
+    function renderProducts(items) {
+      const grid  = document.getElementById('product-grid');
+      const empty = document.getElementById('empty-state');
+
+      if (!items.length) {
+        grid.innerHTML = '';
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+
+      grid.innerHTML = items.map(p => `
+        <article class="product-card" data-id="${p.id}">
+          <a href="product.html?slug=${p.slug}" class="product-card-img-wrap">
+            <img
+              src="${p.image_url || 'assets/images/placeholder.png'}"
+              alt="${p.name}"
+              class="product-card-img"
+              loading="lazy"
+            />
+            ${!p.in_stock ? '<span class="badge badge-oos">Out of stock</span>' : ''}
+            ${p.compare_price ? '<span class="badge badge-sale">Sale</span>' : ''}
+          </a>
+          <div class="product-card-body">
+            <h2 class="product-card-name">
+              <a href="product.html?slug=${p.slug}">${p.name}</a>
+            </h2>
+            <div class="product-card-price">
+              <span class="price-current">${formatPrice(p.price)}</span>
+              ${p.compare_price
+                ? `<span class="price-compare">${formatPrice(p.compare_price)}</span>`
+                : ''}
+            </div>
+            <button
+              class="btn btn-primary btn-add-cart"
+              data-id="${p.id}"
+              ${!p.in_stock ? 'disabled' : ''}
+              aria-label="Add ${p.name} to cart"
+            >
+              ${p.in_stock ? 'Add to cart' : 'Out of stock'}
+            </button>
+          </div>
+        </article>
+      `).join('');
+
+      // Attach add-to-cart handlers
+      grid.querySelectorAll('.btn-add-cart').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const product = items.find(p => p.id === Number(btn.dataset.id));
+          if (!product) return;
+          cart.add(product, 1);
+          showToast(`${product.name} added to cart ✓`);
+          btn.textContent = 'Added ✓';
+          btn.disabled = true;
+          setTimeout(() => {
+            btn.textContent = 'Add to cart';
+            btn.disabled = false;
+          }, 1500);
+        });
+      });
+    }
+
+    function renderPagination(page, pages) {
+      const wrap = document.getElementById('pagination');
+      if (pages <= 1) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      document.getElementById('page-info').textContent = `Page ${page} of ${pages}`;
+      document.getElementById('prev-page').disabled = page <= 1;
+      document.getElementById('next-page').disabled = page >= pages;
+    }
+
+    function filterByCategory(slug) {
+      currentCategory = slug;
+      currentPage = 1;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.category === slug);
+      });
+      loadProducts();
+    }
+
+    // Debounced search
+    document.getElementById('search-input').addEventListener('input', e => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        currentSearch = e.target.value.trim();
+        currentPage   = 1;
+        loadProducts();
+      }, 350);
+    });
+
+    document.getElementById('prev-page').addEventListener('click', () => { currentPage--; loadProducts(); window.scrollTo(0,0); });
+    document.getElementById('next-page').addEventListener('click', () => { currentPage++; loadProducts(); window.scrollTo(0,0); });
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+    function updateCartCount() {
+      const count = cart.count();
+      const el    = document.getElementById('cart-count');
+      el.textContent = count;
+      el.hidden = count === 0;
+    }
+
+    function showSkeleton(show) {
+      document.getElementById('skeleton-grid').hidden = !show;
+      document.getElementById('product-grid').hidden  = show;
+    }
+
+    function formatPrice(cents) {
+      return 'R ' + (cents / 100).toFixed(2);
+    }
+
+    function showToast(message, type = 'success') {
+      const stack = document.getElementById('toast-stack');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      stack.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('toast-show'));
+      setTimeout(() => {
+        toast.classList.remove('toast-show');
+        toast.addEventListener('transitionend', () => toast.remove());
+      }, 3000);
+    }
+
+    init();
+  </script>
+
+</body>
+</html>

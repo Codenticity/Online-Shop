@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    .account-wrap {
+      max-width: 520px;
+      margin: 3rem auto;
+      padding: 0 1.25rem 4rem;
+    }
+
+    /* ── Tabs ── */
+    .account-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2rem;
+      gap: 0;
+    }
+    .tab-btn {
+      padding: .75rem 1.25rem;
+      font-size: .9rem;
+      font-weight: 500;
+      color: var(--gray-600);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color .15s, border-color .15s;
+      cursor: pointer;
+    }
+    .tab-btn:hover  { color: var(--black); }
+    .tab-btn.active { color: var(--black); border-bottom-color: var(--black); }
+
+    /* ── Panel ── */
+    .tab-panel { display: none; flex-direction: column; gap: 1.25rem; }
+    .tab-panel.active { display: flex; }
+
+    /* ── Auth card ── */
+    .auth-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .auth-card-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: .25rem;
+    }
+    .auth-card-sub {
+      font-size: .875rem;
+      color: var(--gray-600);
+      margin-top: -.75rem;
+    }
+    .auth-divider {
+      text-align: center;
+      font-size: .8125rem;
+      color: var(--gray-400);
+    }
+    .auth-switch {
+      text-align: center;
+      font-size: .875rem;
+      color: var(--gray-600);
+    }
+    .auth-switch button {
+      background: none;
+      border: none;
+      color: var(--black);
+      font-weight: 500;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: inherit;
+    }
+
+    /* ── Profile panel ── */
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .profile-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--gray-100);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--gray-600);
+      flex-shrink: 0;
+    }
+    .profile-name  { font-weight: 600; font-size: 1rem; }
+    .profile-email { font-size: .8125rem; color: var(--gray-600); }
+
+    .section-label {
+      font-size: .8125rem;
+      font-weight: 600;
+      color: var(--gray-600);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Orders list ── */
+    .orders-empty {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--gray-400);
+      font-size: .9375rem;
+    }
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .875rem 0;
+      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+    }
+    .order-row:last-child { border-bottom: none; }
+    .order-row-id   { font-weight: 500; font-size: .875rem; }
+    .order-row-date { font-size: .8rem; color: var(--gray-400); margin-top: .1rem; }
+    .order-row-total{ font-weight: 600; font-size: .9375rem; white-space: nowrap; }
+
+    .btn-logout {
+      background: none;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      color: var(--gray-600);
+      font-size: .875rem;
+      font-weight: 500;
+      padding: .5rem 1.1rem;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      font-family: inherit;
+    }
+    .btn-logout:hover { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--gray-200);
+      border-top-color: var(--black);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo" id="store-logo-link">
+        <span id="store-name">Shop</span>
+      </a>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">Products</a>
+        <a href="about.html" class="nav-link">About</a>
+      </nav>
+      <div class="header-actions">
+        <a href="cart.html" class="cart-btn" aria-label="Cart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          <span class="cart-count" id="cart-count" hidden>0</span>
+        </a>
+        <a href="account.html" class="nav-link active">Account</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────────────────────────── -->
+  <main>
+    <div class="account-wrap">
+
+      <!-- Tabs (shown only when logged out) -->
+      <div id="auth-section">
+        <div class="account-tabs">
+          <button class="tab-btn active" data-tab="login">Sign in</button>
+          <button class="tab-btn"        data-tab="register">Create account</button>
+          <button class="tab-btn"        data-tab="forgot">Forgot password</button>
+        </div>
+
+        <!-- ── Login ──────────────────────────────────────────────────── -->
+        <div class="tab-panel active" id="tab-login">
+          <div class="auth-card">
+            <div>
+              <p class="auth-card-title">Welcome back</p>
+              <p class="auth-card-sub">Sign in to your account</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="login-email">Email</label>
+              <input class="form-input" id="login-email" type="email" placeholder="you@example.com" autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="login-password">Password</label>
+              <input class="form-input" id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+            </div>
+            <div id="login-error" class="form-error" hidden></div>
+            <button class="btn btn-primary" id="login-btn" style="width:100%;height:44px;">Sign in</button>
+            <p class="auth-switch">
+              No account? <button onclick="switchTab('register')">Create one</button>
+            </p>
+            <p class="auth-switch" style="margin-top:-.5rem;">
+              <button onclick="switchTab('forgot')" style="font-weight:400;font-size:.8125rem;color:var(--gray-600);">Forgot your password?</button>
+            </p>
+          </div>
+        </div>
+
+        <!-- ── Register ────────────────────────────────────────────────── -->
+        <div class="tab-panel" id="tab-register">
+          <div class="auth-card">
+            <div>
+              <p class="auth-card-title">Create account</p>
+              <p class="auth-card-sub">Free to join, takes 10 seconds</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-name">Full name</label>
+              <input class="form-input" id="reg-name" type="text" placeholder="Jane Smith" autocomplete="name" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-email">Email</label>
+              <input class="form-input" id="reg-email" type="email" placeholder="you@example.com" autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-password">Password <span style="color:var(--gray-400);font-weight:400;">(min 8 chars)</span></label>
+              <input class="form-input" id="reg-password" type="password" placeholder="••••••••" autocomplete="new-password" />
+            </div>
+            <div id="reg-error" class="form-error" hidden></div>
+            <button class="btn btn-primary" id="register-btn" style="width:100%;height:44px;">Create account</button>
+            <p class="auth-switch">
+              Already have an account? <button onclick="switchTab('login')">Sign in</button>
+            </p>
+          </div>
+        </div>
+
+        <!-- ── Forgot password ─────────────────────────────────────────── -->
+        <div class="tab-panel" id="tab-forgot">
+          <div class="auth-card">
+            <div>
+              <p class="auth-card-title">Reset password</p>
+              <p class="auth-card-sub">We'll send a reset link to your email</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="forgot-email">Email</label>
+              <input class="form-input" id="forgot-email" type="email" placeholder="you@example.com" autocomplete="email" />
+            </div>
+            <div id="forgot-error"   class="form-error"   hidden></div>
+            <div id="forgot-success" class="form-success" hidden></div>
+            <button class="btn btn-primary" id="forgot-btn" style="width:100%;height:44px;">Send reset link</button>
+            <p class="auth-switch">
+              Remembered it? <button onclick="switchTab('login')">Sign in</button>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Profile (shown when logged in) ──────────────────────────── -->
+      <div id="profile-section" hidden>
+
+        <!-- Header row -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.75rem;">
+          <h1 class="page-title" style="margin:0;">My account</h1>
+          <button class="btn-logout" id="logout-btn">Sign out</button>
+        </div>
+
+        <!-- User info -->
+        <div class="profile-header" style="margin-bottom:1.75rem;">
+          <div class="profile-avatar" id="profile-avatar">–</div>
+          <div>
+            <p class="profile-name"  id="profile-name">–</p>
+            <p class="profile-email" id="profile-email">–</p>
+          </div>
+        </div>
+
+        <!-- Profile tabs -->
+        <div class="account-tabs" id="profile-tabs">
+          <button class="tab-btn active" data-ptab="orders">Orders</button>
+          <button class="tab-btn"        data-ptab="details">Details</button>
+          <button class="tab-btn"        data-ptab="password">Password</button>
+        </div>
+
+        <!-- Orders -->
+        <div class="tab-panel active" id="ptab-orders">
+          <p class="section-label">Order history</p>
+          <div id="orders-list"><div class="spinner"></div></div>
+        </div>
+
+        <!-- Details -->
+        <div class="tab-panel" id="ptab-details">
+          <p class="section-label">Personal details</p>
+          <div class="auth-card">
+            <div class="form-group">
+              <label class="form-label" for="detail-name">Full name</label>
+              <input class="form-input" id="detail-name" type="text" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input class="form-input" value="" id="detail-email" type="email" disabled style="opacity:.6;cursor:not-allowed;" />
+              <span style="font-size:.75rem;color:var(--gray-400);margin-top:.35rem;">Email cannot be changed here.</span>
+            </div>
+            <div id="details-error"   class="form-error"   hidden></div>
+            <div id="details-success" class="form-success" hidden></div>
+            <button class="btn btn-primary" id="save-details-btn" style="align-self:flex-start;">Save changes</button>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="tab-panel" id="ptab-password">
+          <p class="section-label">Change password</p>
+          <div class="auth-card">
+            <div class="form-group">
+              <label class="form-label" for="cur-password">Current password</label>
+              <input class="form-input" id="cur-password" type="password" placeholder="••••••••" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-password">New password <span style="color:var(--gray-400);font-weight:400;">(min 8 chars)</span></label>
+              <input class="form-input" id="new-password" type="password" placeholder="••••••••" />
+            </div>
+            <div id="pw-error"   class="form-error"   hidden></div>
+            <div id="pw-success" class="form-success" hidden></div>
+            <button class="btn btn-primary" id="save-pw-btn" style="align-self:flex-start;">Update password</button>
+          </div>
+        </div>
+
+      </div><!-- /profile-section -->
+    </div>
+  </main>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module">
+    import { auth, orders, settings } from '../js/api.js';
+    import { authState, cart, bus }   from '../js/store.js';
+
+    // ── Boot ────────────────────────────────────────────────────────────────
+    async function init() {
+      updateCartCount();
+      bus.on('cart:updated', updateCartCount);
+      await loadSettings();
+      checkSessionExpiry();
+      if (authState.isLoggedIn()) {
+        showProfile();
+      }
+    }
+
+    async function loadSettings() {
+      try {
+        const s = await settings.get();
+        if (s.settings?.store_name) {
+          document.title = s.settings.store_name + ' — Account';
+          document.getElementById('store-name').textContent = s.settings.store_name;
+        }
+      } catch { /* non-critical */ }
+    }
+
+    function checkSessionExpiry() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('session') === 'expired') {
+        showToast('Your session expired. Please sign in again.', 'error');
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+
+    // ── Tab switching (auth tabs) ────────────────────────────────────────────
+    window.switchTab = function(name) {
+      document.querySelectorAll('.account-tabs .tab-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.tab === name)
+      );
+      document.querySelectorAll('#auth-section .tab-panel').forEach(p =>
+        p.classList.toggle('active', p.id === 'tab-' + name)
+      );
+    };
+
+    document.querySelectorAll('.account-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ── Profile tab switching ────────────────────────────────────────────────
+    document.querySelectorAll('#profile-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#profile-tabs .tab-btn').forEach(b =>
+          b.classList.toggle('active', b === btn)
+        );
+        document.querySelectorAll('[id^="ptab-"]').forEach(p =>
+          p.classList.toggle('active', p.id === 'ptab-' + btn.dataset.ptab)
+        );
+      });
+    });
+
+    // ── Login ────────────────────────────────────────────────────────────────
+    document.getElementById('login-btn').addEventListener('click', async () => {
+      const email    = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errEl    = document.getElementById('login-error');
+      errEl.hidden   = true;
+
+      if (!email || !password) {
+        return showFieldError(errEl, 'Please fill in all fields.');
+      }
+
+      setLoading('login-btn', true);
+      try {
+        const data = await auth.login(email, password);
+        authState.set(data.token, data.user);
+        showProfile();
+      } catch (err) {
+        showFieldError(errEl, err.message || 'Login failed. Please try again.');
+      } finally {
+        setLoading('login-btn', false);
+      }
+    });
+
+    // ── Register ─────────────────────────────────────────────────────────────
+    document.getElementById('register-btn').addEventListener('click', async () => {
+      const name     = document.getElementById('reg-name').value.trim();
+      const email    = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const errEl    = document.getElementById('reg-error');
+      errEl.hidden   = true;
+
+      if (!name || !email || !password) {
+        return showFieldError(errEl, 'Please fill in all fields.');
+      }
+      if (password.length < 8) {
+        return showFieldError(errEl, 'Password must be at least 8 characters.');
+      }
+
+      setLoading('register-btn', true);
+      try {
+        const data = await auth.register(name, email, password);
+        authState.set(data.token, data.user);
+        showProfile();
+      } catch (err) {
+        showFieldError(errEl, err.message || 'Could not create account.');
+      } finally {
+        setLoading('register-btn', false);
+      }
+    });
+
+    // ── Forgot password ───────────────────────────────────────────────────────
+    document.getElementById('forgot-btn').addEventListener('click', async () => {
+      const email   = document.getElementById('forgot-email').value.trim();
+      const errEl   = document.getElementById('forgot-error');
+      const okEl    = document.getElementById('forgot-success');
+      errEl.hidden  = true;
+      okEl.hidden   = true;
+
+      if (!email) return showFieldError(errEl, 'Please enter your email address.');
+
+      setLoading('forgot-btn', true);
+      try {
+        await auth.forgotPassword(email);
+        okEl.textContent = 'If that email exists, a reset link has been sent.';
+        okEl.hidden = false;
+      } catch (err) {
+        showFieldError(errEl, err.message || 'Something went wrong. Please try again.');
+      } finally {
+        setLoading('forgot-btn', false);
+      }
+    });
+
+    // ── Logout ────────────────────────────────────────────────────────────────
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try { await auth.logout(); } catch { /* ignore */ }
+      authState.clear();
+      showAuth();
+    });
+
+    // ── Save details ──────────────────────────────────────────────────────────
+    document.getElementById('save-details-btn').addEventListener('click', async () => {
+      const name    = document.getElementById('detail-name').value.trim();
+      const errEl   = document.getElementById('details-error');
+      const okEl    = document.getElementById('details-success');
+      errEl.hidden  = true;
+      okEl.hidden   = true;
+
+      if (!name) return showFieldError(errEl, 'Name cannot be empty.');
+
+      setLoading('save-details-btn', true);
+      try {
+        const data = await auth.updateProfile({ name });
+        authState.set(authState.token(), data.user);
+        renderProfileHeader(data.user);
+        okEl.textContent = 'Details saved.';
+        okEl.hidden = false;
+      } catch (err) {
+        showFieldError(errEl, err.message || 'Could not save details.');
+      } finally {
+        setLoading('save-details-btn', false);
+      }
+    });
+
+    // ── Change password ───────────────────────────────────────────────────────
+    document.getElementById('save-pw-btn').addEventListener('click', async () => {
+      const current = document.getElementById('cur-password').value;
+      const next    = document.getElementById('new-password').value;
+      const errEl   = document.getElementById('pw-error');
+      const okEl    = document.getElementById('pw-success');
+      errEl.hidden  = true;
+      okEl.hidden   = true;
+
+      if (!current || !next) return showFieldError(errEl, 'Please fill in both fields.');
+      if (next.length < 8)   return showFieldError(errEl, 'New password must be at least 8 characters.');
+
+      setLoading('save-pw-btn', true);
+      try {
+        await auth.changePassword(current, next);
+        okEl.textContent = 'Password updated.';
+        okEl.hidden = false;
+        document.getElementById('cur-password').value = '';
+        document.getElementById('new-password').value = '';
+      } catch (err) {
+        showFieldError(errEl, err.message || 'Could not update password.');
+      } finally {
+        setLoading('save-pw-btn', false);
+      }
+    });
+
+    // ── Show/hide sections ───────────────────────────────────────────────────
+    async function showProfile() {
+      document.getElementById('auth-section').hidden    = true;
+      document.getElementById('profile-section').hidden = false;
+
+      const user = authState.user();
+      if (user) renderProfileHeader(user);
+
+      // Refresh from server
+      try {
+        const data = await auth.me();
+        authState.set(authState.token(), data.user);
+        renderProfileHeader(data.user);
+      } catch { /* use cached */ }
+
+      loadOrders();
+    }
+
+    function showAuth() {
+      document.getElementById('auth-section').hidden    = false;
+      document.getElementById('profile-section').hidden = true;
+      switchTab('login');
+    }
+
+    function renderProfileHeader(user) {
+      const initials = (user.name || user.email || '?')
+        .split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('profile-avatar').textContent = initials;
+      document.getElementById('profile-name').textContent   = user.name  || '—';
+      document.getElementById('profile-email').textContent  = user.email || '—';
+      document.getElementById('detail-name').value  = user.name  || '';
+      document.getElementById('detail-email').value = user.email || '';
+    }
+
+    // ── Orders ────────────────────────────────────────────────────────────────
+    async function loadOrders() {
+      const list = document.getElementById('orders-list');
+      list.innerHTML = '<div class="spinner"></div>';
+      try {
+        const data = await orders.list({ limit: 10 });
+        if (!data.orders.length) {
+          list.innerHTML = '<p class="orders-empty">No orders yet.</p>';
+          return;
+        }
+        list.innerHTML = data.orders.map(o => `
+          <div class="order-row">
+            <div>
+              <p class="order-row-id">#${o.id.slice(0, 8).toUpperCase()}</p>
+              <p class="order-row-date">${formatDate(o.created_at)}</p>
+            </div>
+            <span class="badge badge-status-${o.status}">${o.status}</span>
+            <span class="order-row-total">${formatPrice(o.total)}</span>
+          </div>
+        `).join('');
+      } catch {
+        list.innerHTML = '<p class="orders-empty">Could not load orders.</p>';
+      }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    function updateCartCount() {
+      const count = cart.count();
+      const el    = document.getElementById('cart-count');
+      el.textContent = count;
+      el.hidden = count === 0;
+    }
+
+    function showFieldError(el, msg) {
+      el.textContent = msg;
+      el.hidden = false;
+    }
+
+    function setLoading(id, loading) {
+      const btn = document.getElementById(id);
+      btn.disabled = loading;
+      btn.style.opacity = loading ? '.7' : '1';
+    }
+
+    function formatPrice(cents) {
+      return 'R ' + (cents / 100).toFixed(2);
+    }
+
+    function formatDate(ts) {
+      return new Date(ts * 1000).toLocaleDateString('en-ZA', {
+        day: 'numeric', month: 'short', year: 'numeric'
+      });
+    }
+
+    function showToast(message, type = 'success') {
+      const stack = document.getElementById('toast-stack');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      stack.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('toast-show'));
+      setTimeout(() => {
+        toast.classList.remove('toast-show');
+        toast.addEventListener('transitionend', () => toast.remove());
+      }, 3500);
+    }
+
+    // Enter key on inputs
+    ['login-email','login-password'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') document.getElementById('login-btn').click();
+      });
+    });
+    ['reg-name','reg-email','reg-password'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') document.getElementById('register-btn').click();
+      });
+    });
+
+    init();
+  </script>
+
+</body>
+</html>

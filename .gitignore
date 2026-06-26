@@ -1,0 +1,33 @@
+# ── Dependencies ──────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Environment variables (NEVER commit these) ────────────────────────────────
+.env
+.env.local
+.env.production
+
+# ── Database ──────────────────────────────────────────────────────────────────
+backend/src/db/shop.db
+backend/src/db/*.db
+backend/src/db/*.db-shm
+backend/src/db/*.db-wal
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+
+# ── OS junk ───────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editor junk ───────────────────────────────────────────────────────────────
+.vs/
+.vscode/settings.json
+*.suo
+*.user
+
+# ── Build output ──────────────────────────────────────────────────────────────
+dist/
+build/
